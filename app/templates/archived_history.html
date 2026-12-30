@@ -1,0 +1,340 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Archived Book History - City Central Library</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="{{ url_for('static', filename='css/style.css') }}" rel="stylesheet">
+</head>
+<body class="bg-light">
+
+<aside class="library-sidebar">
+    <div class="library-brand">CITY CENTRAL<br>LIBRARY</div>
+    <nav class="nav flex-column">
+        <a class="nav-link" href="/dashboard">Dashboard</a>
+        <a class="nav-link" href="/books/">Books</a>
+        <a class="nav-link" href="/members/">Members</a>
+        <a class="nav-link" href="/loans/">Payments / Issue Books</a>
+        <a class="nav-link" href="/reports/">Reports &amp; Analytics</a>
+        <a class="nav-link active" href="/books/archived-history">Archived Book History</a>
+    </nav>
+    <div class="sidebar-user">
+        <div class="user-details">
+            <strong>{{ session.get('name', 'Librarian') }}</strong><br>
+            {{ session.get('role', '') }}
+        </div>
+        <form method="POST" action="{{ url_for('auth.logout') }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <button type="submit" class="btn btn-outline-light btn-sm sidebar-logout">Logout</button>
+        </form>
+    </div>
+</aside>
+
+<div class="container-fluid py-4">
+    <div class="mb-4">
+        <h2>Archived Book History</h2>
+        <p class="text-muted">Archived books and their preserved records</p>
+        <a href="/books/" class="btn btn-primary">Back to Books</a>
+    </div>
+
+    <div class="card shadow-sm border-0 mb-4">
+        <div class="card-body">
+            <h4 class="mb-3">Archived Books</h4>
+            <div class="table-responsive">
+                <table class="table table-hover align-middle">
+                    <thead class="table-dark">
+                        <tr>
+                            <th>ID</th>
+                            <th>ISBN</th>
+                            <th>Title</th>
+                            <th>Author</th>
+                            <th>Category</th>
+                            <th>Total Copies</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                    {% for book in archived_books %}
+                        <tr>
+                            <td>{{ book.book_id }}</td>
+                            <td>{{ book.isbn or '-' }}</td>
+                            <td>{{ book.title }}</td>
+                            <td>{{ book.author }}</td>
+                            <td>{{ book.category or '-' }}</td>
+                            <td>{{ book.total_copies }}</td>
+                            <td>
+                                <button type="button"
+                                        class="btn btn-info btn-sm"
+                                        data-details-url="{{ url_for('books.archived_book_details', book_id=book.book_id) }}"
+                                        onclick="viewArchivedHistory(this)">
+                                    View History
+                                </button>
+
+                                <form method="POST"
+                                      action="{{ url_for('books.restore_book', book_id=book.book_id) }}"
+                                      class="d-inline"
+                                      onsubmit="return confirm('Restore this book to Active Books?');">
+                                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                    <button type="submit" class="btn btn-success btn-sm">Restore</button>
+                                </form>
+
+                                {% if session.get('role') == 'Administrator' %}
+                                <form method="POST"
+                                      action="{{ url_for('books.permanent_delete_book', book_id=book.book_id) }}"
+                                      class="d-inline"
+                                      data-details-url="{{ url_for('books.archived_book_details', book_id=book.book_id) }}"
+                                      onsubmit="return confirmPermanentDelete(event, this)">
+                                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                    <button type="submit" class="btn btn-danger btn-sm">Delete</button>
+                                </form>
+                                {% endif %}
+                            </td>
+                        </tr>
+                    {% else %}
+                        <tr>
+                            <td colspan="7" class="text-center text-muted py-4">
+                                No archived books found.
+                            </td>
+                        </tr>
+                    {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <div class="card shadow-sm border-0 mb-4">
+        <div class="card-body">
+            <h4 class="mb-3">Book Issue History</h4>
+            <div class="table-responsive">
+                <table class="table table-hover align-middle">
+                    <thead class="table-dark">
+                        <tr>
+                            <th>Loan ID</th>
+                            <th>Book</th>
+                            <th>Member</th>
+                            <th>Issue Date</th>
+                            <th>Due Date</th>
+                            <th>Return Date</th>
+                            <th>Status</th>
+                            <th>Fine</th>
+                            <th>Paid</th>
+                            <th>Payment Status</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                    {% for item in issue_history %}
+                        <tr>
+                            <td>{{ item.loan_id }}</td>
+                            <td>{{ item.book_title }}</td>
+                            <td>{{ item.member_name }}</td>
+                            <td>{{ item.issue_date }}</td>
+                            <td>{{ item.due_date }}</td>
+                            <td>{{ item.return_date or 'Not Returned' }}</td>
+                            <td>{{ item.status }}</td>
+                            <td>Rs. {{ item.fine_amount }}</td>
+                            <td>Rs. {{ item.paid_amount }}</td>
+                            <td>{{ item.payment_status }}</td>
+                        </tr>
+                    {% else %}
+                        <tr>
+                            <td colspan="10" class="text-center text-muted py-4">
+                                No issue history found for archived books.
+                            </td>
+                        </tr>
+                    {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <div class="card shadow-sm border-0 mb-4">
+        <div class="card-body">
+            <h4 class="mb-3">Fine Payment History</h4>
+            <div class="table-responsive">
+                <table class="table table-hover align-middle">
+                    <thead class="table-dark">
+                        <tr>
+                            <th>Payment ID</th>
+                            <th>Book</th>
+                            <th>Member</th>
+                            <th>Amount Paid</th>
+                            <th>Method</th>
+                            <th>Payment Date</th>
+                            <th>Received By</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                    {% for payment in payment_history %}
+                        <tr>
+                            <td>{{ payment.payment_id }}</td>
+                            <td>{{ payment.book_title }}</td>
+                            <td>{{ payment.member_name }}</td>
+                            <td>Rs. {{ payment.amount_paid }}</td>
+                            <td>{{ payment.payment_method }}</td>
+                            <td>{{ payment.payment_date }}</td>
+                            <td>{{ payment.received_by_name or '-' }}</td>
+                        </tr>
+                    {% else %}
+                        <tr>
+                            <td colspan="7" class="text-center text-muted py-4">
+                                No payment history found.
+                            </td>
+                        </tr>
+                    {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+
+<div class="modal fade" id="archivedHistoryModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-xl modal-dialog-scrollable">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="historyBookTitle">Archived Book History</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <div class="row g-3 mb-4">
+                    <div class="col-md-4"><div class="card card-body"><small>Total Fine</small><strong id="historyTotalFine">Rs. 0</strong></div></div>
+                    <div class="col-md-4"><div class="card card-body"><small>Paid Fine</small><strong id="historyPaidFine">Rs. 0</strong></div></div>
+                    <div class="col-md-4"><div class="card card-body"><small>Remaining Fine</small><strong id="historyRemainingFine">Rs. 0</strong></div></div>
+                </div>
+
+                <h6>Issue / Loan History</h6>
+                <div class="table-responsive mb-4">
+                    <table class="table table-sm table-bordered">
+                        <thead class="table-dark"><tr>
+                            <th>Loan ID</th><th>Member</th><th>Issued By</th>
+                            <th>Issue Date</th><th>Due Date</th><th>Return Date</th>
+                            <th>Status</th><th>Fine</th><th>Paid</th><th>Remaining</th>
+                        </tr></thead>
+                        <tbody id="historyLoansBody"></tbody>
+                    </table>
+                </div>
+
+                <h6>Fine Payment Details</h6>
+                <div class="table-responsive">
+                    <table class="table table-sm table-bordered">
+                        <thead class="table-dark"><tr>
+                            <th>Payment ID</th><th>Loan ID</th><th>Member</th>
+                            <th>Amount</th><th>Method</th><th>Date</th><th>Received By</th>
+                        </tr></thead>
+                        <tbody id="historyPaymentsBody"></tbody>
+                    </table>
+                </div>
+                <p id="historyLoading" class="text-muted"></p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<script>
+function addHistoryCell(row, value) {
+    const cell = document.createElement('td');
+    cell.textContent = value === null || value === undefined || value === '' ? '-' : value;
+    row.appendChild(cell);
+}
+
+async function getArchivedBookDetails(url) {
+    const response = await fetch(url);
+    const data = await response.json();
+    if (!response.ok) throw new Error(data.error || 'Unable to load book history.');
+    return data;
+}
+
+async function viewArchivedHistory(button) {
+    const modalElement = document.getElementById('archivedHistoryModal');
+    const modal = bootstrap.Modal.getOrCreateInstance(modalElement);
+    document.getElementById('historyLoading').textContent = 'Loading history...';
+    document.getElementById('historyLoansBody').replaceChildren();
+    document.getElementById('historyPaymentsBody').replaceChildren();
+    modal.show();
+
+    try {
+        const data = await getArchivedBookDetails(button.dataset.detailsUrl);
+        document.getElementById('historyBookTitle').textContent =
+            data.book.title + ' - History (ID: ' + data.book.book_id + ')';
+
+        document.getElementById('historyTotalFine').textContent = 'Rs. ' + data.totals.total_fine;
+        document.getElementById('historyPaidFine').textContent = 'Rs. ' + data.totals.paid_fine;
+        document.getElementById('historyRemainingFine').textContent = 'Rs. ' + data.totals.remaining_fine;
+
+        const loansBody = document.getElementById('historyLoansBody');
+        data.loans.forEach(item => {
+            const row = document.createElement('tr');
+            [
+                item.loan_id, item.member_name, item.issued_by,
+                item.issue_date, item.due_date, item.return_date,
+                item.status, item.fine_amount, item.paid_amount,
+                item.remaining_fine
+            ].forEach(value => addHistoryCell(row, value));
+            loansBody.appendChild(row);
+        });
+        if (!data.loans.length) {
+            const row = document.createElement('tr');
+            addHistoryCell(row, 'No loan history found.');
+            row.firstChild.colSpan = 10;
+            loansBody.appendChild(row);
+        }
+
+        const paymentsBody = document.getElementById('historyPaymentsBody');
+        data.payments.forEach(item => {
+            const row = document.createElement('tr');
+            [
+                item.payment_id, item.loan_id, item.member_name,
+                item.amount_paid, item.payment_method,
+                item.payment_date, item.received_by
+            ].forEach(value => addHistoryCell(row, value));
+            paymentsBody.appendChild(row);
+        });
+        if (!data.payments.length) {
+            const row = document.createElement('tr');
+            addHistoryCell(row, 'No payment records found.');
+            row.firstChild.colSpan = 7;
+            paymentsBody.appendChild(row);
+        }
+        document.getElementById('historyLoading').textContent = '';
+    } catch (error) {
+        document.getElementById('historyLoading').textContent = error.message;
+    }
+}
+
+async function confirmPermanentDelete(event, form) {
+    event.preventDefault();
+    const button = form.querySelector('button[type="submit"]');
+    button.disabled = true;
+
+    try {
+        const data = await getArchivedBookDetails(form.dataset.detailsUrl);
+        const totals = data.totals;
+        const message =
+            'ADMINISTRATOR CONFIRMATION\n\n' +
+            'Book: ' + data.book.title + '\n' +
+            'Total Fine: Rs. ' + totals.total_fine + '\n' +
+            'Already Paid: Rs. ' + totals.paid_fine + '\n' +
+            'Remaining Unpaid: Rs. ' + totals.remaining_fine + '\n\n' +
+            'Do you want to remove this book from the catalogue?\n' +
+            'Historical loans and payment records will be preserved.';
+
+        if (confirm(message)) {
+            form.submit();
+        } else {
+            button.disabled = false;
+        }
+    } catch (error) {
+        alert(error.message);
+        button.disabled = false;
+    }
+    return false;
+}
+</script>
+\n</body>
+</html>
+

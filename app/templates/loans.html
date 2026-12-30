@@ -1,0 +1,316 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="csrf-token" content="{{ csrf_token() }}">
+    <title>Loans Management - City Central Library</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="{{ url_for("static", filename="css/style.css") }}" rel="stylesheet">
+</head>
+<body class="bg-light">
+
+<aside class="library-sidebar">
+    <div class="library-brand">CITY CENTRAL<br>LIBRARY</div>
+
+    <nav class="nav flex-column">
+        <a class="nav-link {% if request.path == '/dashboard' %}active{% endif %}"
+           href="/dashboard">Dashboard</a>
+
+        <a class="nav-link {% if request.path.startswith('/books') %}active{% endif %}"
+           href="/books/">Books</a>
+
+        <a class="nav-link {% if request.path.startswith('/members') %}active{% endif %}"
+           href="/members/">Members</a>
+
+        <a class="nav-link {% if request.path.startswith('/loans') %}active{% endif %}"
+           href="/loans/">Payments / Issue Books</a>
+
+        <a class="nav-link {% if request.path.startswith('/reports') %}active{% endif %}"
+           href="/reports/">Reports &amp; Analytics</a>
+        <a class="nav-link {% if request.path == '/books/archived-history' %}active{% endif %}" href="/books/archived-history">Archived Book History</a>
+    </nav>
+
+    <div class="sidebar-user">
+        <div class="user-details">
+            <strong>{{ session.get('name', 'Librarian') }}</strong><br>
+            {{ session.get('role', '') }}
+        </div>
+        <form method="POST" action="{{ url_for('auth.logout') }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <button type="submit" class="btn btn-outline-light btn-sm sidebar-logout">
+                Logout
+            </button>
+        </form>
+    </div>
+</aside>
+
+
+<div class="container py-4">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h2>Loans Management</h2>
+        <a href="/dashboard" class="btn btn-secondary">Dashboard</a>
+    </div>
+
+    <div id="message"></div>
+
+    <div class="card shadow-sm mb-4">
+        <div class="card-body">
+            <form method="GET" action="/loans/" class="row g-2">
+                <div class="col-md-6">
+                    <input type="text" name="search" class="form-control"
+                           placeholder="Search loan ID, member or book"
+                           value="{{ search }}">
+                </div>
+                <div class="col-md-3">
+                    <select name="status" class="form-select">
+                        <option value="">All Statuses</option>
+                        <option value="Issued" {% if status == 'Issued' %}selected{% endif %}>Issued</option>
+                        <option value="Returned" {% if status == 'Returned' %}selected{% endif %}>Returned</option>
+                        <option value="Overdue" {% if status == 'Overdue' %}selected{% endif %}>Overdue</option>
+                    </select>
+                </div>
+                <div class="col-md-3">
+                    <button type="submit" class="btn btn-primary">Search / Filter</button>
+                    <a href="/loans/" class="btn btn-secondary">Reset</a>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <div class="card shadow-sm mb-4">
+        <div class="card-header fw-bold">Issue New Book</div>
+        <div class="card-body">
+            <form id="issueForm">
+                <div class="row g-3">
+                    <div class="col-md-4">
+                        <label class="form-label">Select Member</label>
+                        <select name="member_id" class="form-select" required>
+                            <option value="">Choose Member</option>
+                            {% for member in members %}
+                            <option value="{{ member.member_id }}">{{ member.name }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label">Select Book</label>
+                        <select name="book_id" class="form-select" required>
+                            <option value="">Choose Book</option>
+                            {% for book in books %}
+                            <option value="{{ book.book_id }}">{{ book.title }} ({{ book.available_copies }} available)</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="col-md-4">
+                        <div class="alert alert-info mb-0">
+                            <strong>Automatic Dates</strong><br>
+                            Issue date: Today<br>
+                            Due date: 14 days after issue
+                        </div>
+                    </div>
+                </div>
+                <button class="btn btn-primary mt-3" type="submit">Issue Book</button>
+            </form>
+        </div>
+    </div>
+
+    <div class="card shadow-sm">
+        <div class="card-header fw-bold">Issue Book</div>
+        <div class="card-body table-responsive">
+            <table class="table table-striped table-hover">
+                <thead>
+                    <tr>
+                        <th>Loan ID</th>
+                        <th>Member</th>
+                        <th>Book</th>
+                        <th>Issue Date</th>
+                        <th>Due Date</th>
+                        <th>Return Date</th>
+                        <th>Status</th>
+                        <th>Overdue Days</th>
+                        <th>Fine Amount</th>
+                        <th>Paid</th>
+                        <th>Pending</th>
+                        <th>Payment Status</th>
+                        <th>Action</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for loan in loans %}
+                    <tr>
+                        <td>{{ loan.loan_id }}</td>
+                        <td>{{ loan.member_name }}</td>
+                        <td>{{ loan.book_title }}</td>
+                        <td>{{ loan.issue_date }}</td>
+                        <td>{{ loan.due_date }}</td>
+                        <td>{{ loan.return_date or '-' }}</td>
+                        <td>{{ loan.display_status }}</td>
+                        <td>{{ loan.overdue_days }}</td>
+                        <td>Rs. {{ loan.fine_amount }}</td>
+                        <td>Rs. {{ loan.paid_amount }}</td>
+                        <td>Rs. {{ loan.pending_amount }}</td>
+                        <td>
+                            {% if loan.payment_status == 'Paid' %}
+                                <span class="badge bg-success">Paid</span>
+                            {% elif loan.payment_status == 'Partially Paid' %}
+                                <span class="badge bg-warning text-dark">Partially Paid</span>
+                            {% elif loan.payment_status == 'Pending' %}
+                                <span class="badge bg-danger">Pending</span>
+                            {% else %}
+                                <span class="badge bg-secondary">No Fine</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            {% if loan.display_status != 'Returned' %}
+                                <button class="btn btn-sm btn-success"
+                                    onclick="returnBook({{ loan.loan_id }})">Return</button>
+                            {% elif loan.fine_id and loan.pending_amount > 0 %}
+                                <button class="btn btn-sm btn-primary"
+                                    onclick="payFine({{ loan.fine_id }}, {{ loan.pending_amount }})">
+                                    Pay Fine
+                                </button>
+                            {% elif loan.fine_id %}
+                                <span class="text-success">Fine Cleared</span>
+                            {% else %}
+                                <span class="text-muted">Completed</span>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% else %}
+                    <tr><td colspan="14" class="text-center">No loan records found.</td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+
+    <div class="card shadow-sm mt-4">
+        <div class="card-header fw-bold">Fine Payment History</div>
+        <div class="card-body table-responsive">
+            <table class="table table-striped table-hover">
+                <thead>
+                    <tr>
+                        <th>Payment ID</th>
+                        <th>Fine ID</th>
+                        <th>Loan ID</th>
+                        <th>Member</th>
+                        <th>Book</th>
+                        <th>Amount Paid</th>
+                        <th>Payment Method</th>
+                        <th>Received By</th>
+                        <th>Payment Date</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for payment in payment_history %}
+                    <tr>
+                        <td>{{ payment.payment_id }}</td>
+                        <td>{{ payment.fine_id }}</td>
+                        <td>{{ payment.loan_id }}</td>
+                        <td>{{ payment.member_name }}</td>
+                        <td>{{ payment.book_title }}</td>
+                        <td>Rs. {{ payment.amount_paid }}</td>
+                        <td>{{ payment.payment_method }}</td>
+                        <td>{{ payment.received_by_name }}</td>
+                        <td>{{ payment.payment_date }}</td>
+                    </tr>
+                    {% else %}
+                    <tr>
+                        <td colspan="9" class="text-center">
+                            No payment history found.
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+<script>
+const csrfToken = document.querySelector('meta[name="csrf-token"]').content;
+
+function showMessage(message, success) {
+    document.getElementById("message").innerHTML =
+        `<div class="alert alert-${success ? 'success' : 'danger'}">${message}</div>`;
+}
+
+document.getElementById("issueForm").addEventListener("submit", async function(e) {
+    e.preventDefault();
+    const response = await fetch("/loans/issue", {
+        method: "POST",
+        headers: {"X-CSRFToken": csrfToken},
+        body: new FormData(this)
+    });
+    const result = await response.json();
+    if (response.ok) {
+        showMessage(result.message, true);
+        location.reload();
+    } else {
+        showMessage(result.error || "Unable to issue book.", false);
+    }
+});
+
+async function returnBook(id) {
+    if (!confirm("Confirm book return?")) return;
+    const response = await fetch(`/loans/return/${id}`, {
+        method: "POST",
+        headers: {"X-CSRFToken": csrfToken}
+    });
+    const result = await response.json();
+    if (response.ok) {
+        showMessage(result.message, true);
+        location.reload();
+    } else {
+        showMessage(result.error || "Unable to return book.", false);
+    }
+}
+
+async function payFine(fineId, pendingAmount) {
+    const amount = prompt(
+        `Pending fine: Rs. ${pendingAmount}\\nEnter payment amount:`
+    );
+
+    if (amount === null) return;
+
+    const formData = new FormData();
+    formData.append("amount_paid", amount);
+    formData.append("payment_method", "Cash");
+
+    try {
+        const response = await fetch(`/loans/fine/pay/${fineId}`, {
+            method: "POST",
+            headers: {"X-CSRFToken": csrfToken},
+            body: formData
+        });
+
+        const result = await response.json();
+
+        if (response.ok) {
+            alert(
+                `PAYMENT RECEIPT\\n` +
+                `Receipt No: ${result.receipt_number}\\n` +
+                `Fine ID: ${result.fine_id}\\n` +
+                `Amount Received: Rs. ${result.amount_received}\\n` +
+                `Payment Method: ${result.payment_method}\\n` +
+                `Total Paid: Rs. ${result.paid_amount}\\n` +
+                `Remaining Fine: Rs. ${result.pending_amount}\\n` +
+                `Payment Status: ${result.payment_status}`
+            );
+            location.reload();
+        } else {
+            showMessage(result.error || "Fine payment failed.", false);
+        }
+    } catch (error) {
+        showMessage("Payment request failed. Please try again.", false);
+    }
+}
+</script>
+</body>
+</html>
+
+
+
+
+

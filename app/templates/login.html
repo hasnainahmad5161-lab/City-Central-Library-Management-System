@@ -1,0 +1,455 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>City Central Library | Login</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+
+    <style>
+        * { box-sizing: border-box; }
+
+        body {
+            margin: 0;
+            min-height: 100vh;
+            padding: 25px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-family: "Segoe UI", Arial, sans-serif;
+            background: #eaf0f8;
+        }
+
+        .login-wrapper {
+            width: 100%;
+            max-width: 1250px;
+            min-height: 690px;
+            display: flex;
+            overflow: hidden;
+            border-radius: 22px;
+            background: white;
+            box-shadow: 0 20px 65px rgba(12, 39, 76, .18);
+        }
+
+        .left-panel {
+            width: 53%;
+            padding: 55px 50px 35px;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            position: relative;
+            overflow: hidden;
+            color: white;
+            background:
+                linear-gradient(135deg, rgba(5, 31, 68, .25), rgba(8, 65, 119, .18)),
+                url("{{ url_for('static', filename='images/library-background.webp') }}")
+                center center / cover no-repeat;
+        }
+
+        .left-panel::before {
+            content: "";
+            position: absolute;
+            width: 550px;
+            height: 550px;
+            border: 1px solid rgba(255,255,255,.09);
+            border-radius: 50%;
+            right: -220px;
+            top: 90px;
+            box-shadow: 0 0 0 45px rgba(255,255,255,.025),
+                        0 0 0 90px rgba(255,255,255,.02);
+        }
+
+        .brand-area, .welcome-area, .features {
+            position: relative;
+            z-index: 1;
+        }
+
+        .brand-area {
+            display: flex;
+            align-items: center;
+            gap: 20px;
+        }
+
+        .brand-symbol {
+            font-size: 53px;
+            font-weight: 300;
+            line-height: 1;
+            border-right: 2px solid rgba(255,255,255,.65);
+            padding-right: 20px;
+        }
+
+        .brand-name {
+            font-size: 27px;
+            font-weight: 750;
+            line-height: 1.3;
+        }
+
+        .brand-subtitle {
+            font-size: 17px;
+            color: #c6dafa;
+            letter-spacing: 1px;
+        }
+
+        .welcome-area { margin-top: 70px; }
+
+        .welcome-area h1 {
+            font-size: clamp(34px, 4vw, 48px);
+            font-weight: 750;
+            margin-bottom: 15px;
+        }
+
+        .welcome-area p {
+            color: #d7e5f5;
+            font-size: 18px;
+            line-height: 1.7;
+            max-width: 420px;
+        }
+
+        .features {
+            display: flex;
+            justify-content: space-around;
+            border-top: 1px solid rgba(255,255,255,.25);
+            padding-top: 28px;
+            margin-top: 60px;
+        }
+
+        .feature {
+            flex: 1;
+            text-align: center;
+            padding: 0 10px;
+            border-right: 1px solid rgba(255,255,255,.3);
+        }
+
+        .feature:last-child { border-right: none; }
+
+        .feature-icon {
+            width: 48px;
+            height: 48px;
+            margin: 0 auto 12px;
+            border: 1px solid rgba(255,255,255,.7);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 23px;
+        }
+
+        .feature p {
+            font-size: 14px;
+            margin: 0;
+            color: #edf5ff;
+        }
+
+        .right-panel {
+            width: 47%;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 55px;
+            background: #fff;
+        }
+
+        .login-content { width: 100%; max-width: 430px; }
+
+        .login-heading {
+            text-align: center;
+            color: #10264c;
+            font-size: 38px;
+            font-weight: 750;
+            margin-bottom: 8px;
+        }
+
+        .login-subtitle {
+            text-align: center;
+            color: #718096;
+            margin-bottom: 42px;
+            font-size: 16px;
+        }
+
+        .form-label {
+            color: #243b5b;
+            font-weight: 650;
+            margin-bottom: 10px;
+        }
+
+        .input-wrap { position: relative; }
+
+        .input-wrap .form-control {
+            height: 56px;
+            border: 1px solid #d5dfed;
+            border-radius: 11px;
+            background: #f7f9fc;
+            padding: 12px 48px 12px 17px;
+            font-size: 15px;
+        }
+
+        .input-wrap .form-control:focus {
+            background: white;
+            border-color: #1767b5;
+            box-shadow: 0 0 0 3px rgba(23,103,181,.11);
+        }
+
+        .input-icon {
+            position: absolute;
+            right: 17px;
+            top: 50%;
+            transform: translateY(-50%);
+            color: #245b99;
+            font-size: 19px;
+        }
+
+        .password-toggle {
+            position: absolute;
+            right: 15px;
+            top: 50%;
+            transform: translateY(-50%);
+            border: none;
+            background: transparent;
+            color: #175ba0;
+            font-size: 13px;
+            font-weight: 700;
+        }
+
+        .password-toggle:focus { outline: none; }
+
+        .login-btn {
+            width: 100%;
+            height: 58px;
+            border: none;
+            border-radius: 11px;
+            color: white;
+            background: linear-gradient(100deg, #126bc2, #073d88);
+            font-size: 16px;
+            font-weight: 700;
+            letter-spacing: .4px;
+            box-shadow: 0 8px 20px rgba(13, 76, 153, .2);
+            transition: .25s;
+        }
+
+        .login-btn:hover {
+            color: white;
+            transform: translateY(-2px);
+            box-shadow: 0 12px 24px rgba(13, 76, 153, .3);
+        }
+
+        .copyright {
+            text-align: center;
+            color: #8290a3;
+            font-size: 12px;
+            margin-top: 40px;
+        }
+
+        @media(max-width: 850px) {
+            body { padding: 12px; }
+            .login-wrapper { flex-direction: column; }
+            .left-panel, .right-panel { width: 100%; }
+            .left-panel { min-height: 330px; padding: 35px 28px; }
+            .welcome-area { margin-top: 40px; }
+            .welcome-area h1 { font-size: 32px; }
+            .features { margin-top: 35px; }
+            .right-panel { padding: 45px 25px; }
+        }
+
+        @media(max-width: 450px) {
+            .brand-name { font-size: 19px; }
+            .brand-symbol { font-size: 40px; }
+            .features { gap: 5px; }
+            .feature p { font-size: 12px; }
+            .login-heading { font-size: 31px; }
+        }
+    
+        .image-only-panel .brand-area,
+        .image-only-panel .features {
+            display: flex !important;
+        }
+
+        .image-only-panel .welcome-area {
+            display: block !important;
+        }
+
+        .image-only-panel .features {
+            justify-content: space-around;
+        }
+
+    
+        /* LOGIN PAGE FINAL VISUAL FIX */
+        .image-only-panel {
+            justify-content: space-between !important;
+        }
+
+        .image-only-panel .brand-area {
+            display: flex !important;
+            visibility: visible !important;
+            opacity: 1 !important;
+            position: relative;
+            z-index: 5;
+            margin: 0 0 35px 0;
+            text-shadow: 0 2px 8px rgba(0,0,0,.75);
+        }
+
+        .image-only-panel .brand-name {
+            color: #ffffff !important;
+            font-size: 27px;
+            text-shadow: 0 2px 8px rgba(0,0,0,.8);
+        }
+
+        .image-only-panel .brand-subtitle {
+            color: #ffffff !important;
+            text-shadow: 0 2px 8px rgba(0,0,0,.8);
+        }
+
+        .image-only-panel .welcome-area {
+            display: block !important;
+            margin-top: auto !important;
+            margin-bottom: auto !important;
+            position: relative;
+            z-index: 5;
+            text-shadow: 0 2px 8px rgba(0,0,0,.8);
+        }
+
+        .image-only-panel .welcome-area h1 {
+            color: #ffffff !important;
+            font-size: clamp(34px, 4vw, 46px);
+            text-shadow: 0 3px 10px rgba(0,0,0,.8);
+        }
+
+        .image-only-panel .welcome-area p {
+            color: #ffffff !important;
+            text-shadow: 0 2px 7px rgba(0,0,0,.9);
+        }
+
+        .image-only-panel .features {
+            display: flex !important;
+            justify-content: space-around !important;
+            margin-top: 35px !important;
+            position: relative;
+            z-index: 5;
+            text-shadow: 0 2px 7px rgba(0,0,0,.9);
+        }
+
+        .image-only-panel .feature p {
+            color: #ffffff !important;
+            font-weight: 600;
+        }
+
+        /* Hide browser's extra password reveal icon; keep our blue eye */
+        input[type="password"]::-ms-reveal,
+        input[type="password"]::-ms-clear,
+        input[type="password"]::-webkit-credentials-auto-fill-button {
+            display: none !important;
+            visibility: hidden !important;
+            pointer-events: none !important;
+        }
+
+        .password-toggle {
+            right: 17px !important;
+            font-size: 21px !important;
+            cursor: pointer;
+            z-index: 5;
+        }
+
+    </style>
+</head>
+
+<body>
+<div class="login-wrapper">
+
+    <section class="left-panel image-only-panel">
+        <div class="brand-area">
+            <div class="brand-symbol">▤</div>
+            <div>
+                <div class="brand-name">City Central Library</div>
+                <div class="brand-subtitle">Management System</div>
+            </div>
+        </div>
+
+        <div class="welcome-area">
+            <h1>Welcome Back!</h1>
+            <p>Sign in to manage books, members and library services from one place.</p>
+        </div>
+
+        <div class="features">
+            <div class="feature">
+                <div class="feature-icon">▤</div>
+                <p>Manage<br>Books</p>
+            </div>
+            <div class="feature">
+                <div class="feature-icon">♙</div>
+                <p>Handle<br>Members</p>
+            </div>
+            <div class="feature">
+                <div class="feature-icon">▥</div>
+                <p>View<br>Reports</p>
+            </div>
+        </div>
+    </section>
+
+    <section class="right-panel">
+        <div class="login-content">
+
+            <h2 class="login-heading">Librarian Login</h2>
+            <p class="login-subtitle">Enter your credentials to continue</p>
+
+            {% with messages = get_flashed_messages(with_categories=true) %}
+                {% for category, message in messages %}
+                    <div class="alert alert-{{ 'danger' if category == 'error' else category }}">
+                        {{ message }}
+                    </div>
+                {% endfor %}
+            {% endwith %}
+
+            <form method="POST" action="{{ url_for('auth.login') }}">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+                <div class="mb-4">
+                    <label class="form-label">Username</label>
+                    <div class="input-wrap">
+                        <input type="text" name="username"
+                               class="form-control"
+                               placeholder="Enter your username"
+                               autocomplete="username" required>
+                        <span class="input-icon">♙</span>
+                    </div>
+                </div>
+
+                <div class="mb-4">
+                    <label class="form-label">Password</label>
+                    <div class="input-wrap">
+                        <input type="password" name="password"
+                               id="password" class="form-control"
+                               placeholder="Enter your password"
+                               autocomplete="current-password" required>
+                        <button type="button" class="password-toggle"
+                                onclick="togglePassword()" aria-label="Show or hide password" title="Show or hide password">&#128065;</button>
+                    </div>
+                </div>
+
+                <button type="submit" class="btn login-btn">
+                    SIGN IN TO DASHBOARD &nbsp; →
+                </button>
+            </form>
+
+            <div class="copyright">
+                © 2026 City Central Library. All Rights Reserved.
+            </div>
+        </div>
+    </section>
+
+</div>
+
+<script>
+function togglePassword() {
+    const field = document.getElementById("password");
+    const button = document.querySelector(".password-toggle");
+
+    if (field.type === "password") {
+        field.type = "text";
+        button.innerHTML = "&#128065;";
+    } else {
+        field.type = "password";
+        button.innerHTML = "&#128065;";
+    }
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,129 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Library Dashboard</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="{{ url_for('static', filename='css/style.css') }}" rel="stylesheet">
+</head>
+<body>
+
+<aside class="library-sidebar">
+
+
+    <nav class="nav flex-column">
+        <a class="nav-link {% if request.path == '/dashboard' %}active{% endif %}"
+           href="/dashboard">Dashboard</a>
+
+        <a class="nav-link {% if request.path.startswith('/books') %}active{% endif %}"
+           href="/books/">Books</a>
+
+        <a class="nav-link {% if request.path.startswith('/members') %}active{% endif %}"
+           href="/members/">Members</a>
+
+        <a class="nav-link {% if request.path.startswith('/loans') %}active{% endif %}"
+           href="/loans/">Payments / Issue Books</a>
+
+        <a class="nav-link {% if request.path.startswith('/reports') %}active{% endif %}"
+           href="/reports/">Reports &amp; Analytics</a>
+
+        <a class="nav-link {% if request.path == '/books/archived-history' %}active{% endif %}"
+           href="/books/archived-history">Archived Book History</a>
+    </nav>
+
+    <div class="sidebar-user">
+        <div class="user-details">
+            <strong>{{ session.get('name', 'Librarian') }}</strong><br>
+            {{ session.get('role', '') }}
+        </div>
+        <form method="POST" action="{{ url_for('auth.logout') }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <button type="submit" class="btn btn-outline-light btn-sm sidebar-logout">
+                Logout
+            </button>
+        </form>
+    </div>
+</aside>
+
+
+
+
+<main class="container-fluid p-4">
+    <div class="mb-4">
+        <h2 class="fw-bold">Dashboard</h2>
+        <p class="text-muted">Library Management Overview</p>
+    </div>
+
+    <div class="row g-4">
+        <div class="col-md-6 col-lg-4">
+            <div class="stat-card">
+                <h6>Total Books</h6>
+                <h2>{{ stats.total_books }}</h2>
+            </div>
+        </div>
+        <div class="col-md-6 col-lg-4">
+            <div class="stat-card">
+                <h6>Total Members</h6>
+                <h2>{{ stats.total_members }}</h2>
+            </div>
+        </div>
+        <div class="col-md-6 col-lg-4">
+            <div class="stat-card">
+                <h6>Available Books</h6>
+                <h2>{{ stats.available_books }}</h2>
+            </div>
+        </div>
+        <div class="col-md-6 col-lg-4">
+            <div class="stat-card">
+                <h6>Currently Issued Books</h6>
+                <h2>{{ stats.issued_books }}</h2>
+            </div>
+        </div>
+        <div class="col-md-6 col-lg-4">
+            <div class="stat-card">
+                <h6>Overdue Books</h6>
+                <h2>{{ stats.overdue_books }}</h2>
+            </div>
+        </div>
+        <div class="col-md-6 col-lg-4">
+            <div class="stat-card">
+                <h6>Pending Fines</h6>
+                <h2>Rs. {{ stats.pending_fines }}</h2>
+                <small>Calculated at Rs. 20 per late day</small>
+            </div>
+        </div>
+    </div>
+
+    <section class="mt-5">
+        <h4 class="fw-bold mb-3">Recent Activities</h4>
+        <div class="table-responsive bg-white rounded shadow-sm">
+            <table class="table table-hover mb-0">
+                <thead class="table-dark">
+                    <tr>
+                        <th>Action</th>
+                        <th>Description</th>
+                        <th>Librarian</th>
+                        <th>Date</th>
+                    </tr>
+                </thead>
+                <tbody>
+                {% for activity in activities %}
+                    <tr>
+                        <td>{{ activity.action }}</td>
+                        <td>{{ activity.description }}</td>
+                        <td>{{ activity.librarian_name or 'System' }}</td>
+                        <td>{{ activity.created_at }}</td>
+                    </tr>
+                {% else %}
+                    <tr><td colspan="4" class="text-center text-muted">No recent activities.</td></tr>
+                {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </section>
+</main>
+<script src="{{ url_for('static', filename='js/dashboard.js') }}"></script>
+</body>
+</html>
+

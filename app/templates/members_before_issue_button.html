@@ -1,0 +1,309 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="csrf-token" content="{{ csrf_token() }}">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Members Management</title>
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+<link href="{{ url_for('static', filename='css/style.css') }}" rel="stylesheet">
+</head>
+<body class="bg-light">
+
+<aside class="library-sidebar">
+    <div class="library-brand">CITY CENTRAL<br>LIBRARY</div>
+
+    <nav class="nav flex-column">
+        <a class="nav-link {% if request.path == '/dashboard' %}active{% endif %}"
+           href="/dashboard">Dashboard</a>
+
+        <a class="nav-link {% if request.path.startswith('/books') %}active{% endif %}"
+           href="/books/">Books</a>
+
+        <a class="nav-link {% if request.path.startswith('/members') %}active{% endif %}"
+           href="/members/">Members</a>
+
+        <a class="nav-link {% if request.path.startswith('/loans') %}active{% endif %}"
+           href="/loans/">Loans</a>
+
+        <a class="nav-link {% if request.path.startswith('/reports') %}active{% endif %}"
+           href="/reports/">Reports &amp; Analytics</a>
+    </nav>
+
+    <div class="sidebar-user">
+        <div class="user-details">
+            <strong>{{ session.get('name', 'Librarian') }}</strong><br>
+            {{ session.get('role', '') }}
+        </div>
+        <form method="POST" action="{{ url_for('auth.logout') }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <button type="submit" class="btn btn-outline-light btn-sm sidebar-logout">
+                Logout
+            </button>
+        </form>
+    </div>
+</aside>
+
+
+<div class="container py-4">
+
+<div class="d-flex justify-content-between mb-4">
+<h2>Members Management</h2>
+<a href="{{ url_for('dashboard.index') }}" class="btn btn-secondary">Dashboard</a>
+</div>
+
+<div id="message"></div>
+
+<div class="card shadow-sm mb-4">
+<div class="card-header fw-bold">Register New Member</div>
+<div class="card-body">
+<form id="addForm" class="row g-3">
+<div class="col-md-6">
+<input class="form-control" name="name" placeholder="Member Name" required>
+</div>
+<div class="col-md-6">
+<input class="form-control" name="phone" placeholder="Phone">
+</div>
+<div class="col-md-6">
+<input class="form-control" type="email" name="email" placeholder="Email">
+</div>
+<div class="col-md-6">
+<input class="form-control" name="address" placeholder="Address">
+</div>
+<div class="col-md-6">
+<select class="form-select" name="member_type">
+<option value="Student">Student</option>
+<option value="Teacher">Teacher</option>
+<option value="General" selected>General</option>
+</select>
+</div>
+<div class="col-md-6">
+<select class="form-select" name="membership_status">
+<option value="Active" selected>Active</option>
+<option value="Inactive">Inactive</option>
+</select>
+</div>
+<div class="col-12">
+<button class="btn btn-primary">Register Member</button>
+</div>
+</form>
+</div>
+</div>
+
+<div class="card shadow-sm">
+<div class="card-header fw-bold">Members List</div>
+<div class="card-body">
+
+<form method="GET" class="row g-2 mb-3">
+<div class="col-md-4">
+<input class="form-control" name="search" value="{{ search }}" placeholder="Search name, phone or email">
+</div>
+<div class="col-md-3">
+<select class="form-select" name="member_type">
+<option value="">All Member Types</option>
+{% for item in ['Student','Teacher','General'] %}
+<option value="{{ item }}" {% if member_type == item %}selected{% endif %}>{{ item }}</option>
+{% endfor %}
+</select>
+</div>
+<div class="col-md-3">
+<select class="form-select" name="status">
+<option value="">All Membership Status</option>
+{% for item in ['Active','Inactive'] %}
+<option value="{{ item }}" {% if status == item %}selected{% endif %}>{{ item }}</option>
+{% endfor %}
+</select>
+</div>
+<div class="col-md-2 d-flex gap-2">
+<button class="btn btn-primary">Filter</button>
+<a href="{{ url_for('members.list_members') }}" class="btn btn-secondary">Reset</a>
+</div>
+</form>
+
+<div class="table-responsive">
+<table class="table table-striped table-hover">
+<thead class="table-dark">
+<tr>
+<th>ID</th><th>Name</th><th>Phone</th><th>Email</th>
+<th>Address</th><th>Type</th><th>Status</th><th>Actions</th>
+</tr>
+</thead>
+<tbody>
+{% for member in members %}
+<tr>
+<td>{{ member.member_id }}</td>
+<td>{{ member.name }}</td>
+<td>{{ member.phone or '-' }}</td>
+<td>{{ member.email or '-' }}</td>
+<td>{{ member.address or '-' }}</td>
+<td>{{ member.member_type }}</td>
+<td>
+<span class="badge bg-{{ 'success' if member.membership_status == 'Active' else 'secondary' }}">
+{{ member.membership_status }}
+</span>
+</td>
+<td class="text-nowrap">
+<button class="btn btn-sm btn-warning"
+onclick='editMember({{ member.member_id }}, {{ member.name|tojson }}, {{ (member.phone or "")|tojson }}, {{ (member.email or "")|tojson }}, {{ (member.address or "")|tojson }}, {{ member.member_type|tojson }}, {{ member.membership_status|tojson }})'>Edit</button>
+
+<button class="btn btn-sm btn-info"
+onclick="viewHistory({{ member.member_id }})">History</button>
+
+<button class="btn btn-sm btn-danger"
+onclick="deleteMember({{ member.member_id }})">Delete</button>
+</td>
+</tr>
+{% else %}
+<tr><td colspan="8" class="text-center">No members found.</td></tr>
+{% endfor %}
+</tbody>
+</table>
+</div>
+</div>
+</div>
+</div>
+
+<div class="modal fade" id="historyModal" tabindex="-1">
+<div class="modal-dialog modal-lg modal-dialog-scrollable">
+<div class="modal-content">
+<div class="modal-header">
+<h5 class="modal-title">Membership History</h5>
+<button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+</div>
+<div class="modal-body">
+<div id="historyContent">Loading...</div>
+</div>
+</div>
+</div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<script>
+const token = document.querySelector('meta[name="csrf-token"]').content;
+const messageBox = document.getElementById('message');
+
+function showMessage(text, type='success') {
+    messageBox.textContent = '';
+    const alert = document.createElement('div');
+    alert.className = `alert alert-${type}`;
+    alert.textContent = text;
+    messageBox.appendChild(alert);
+}
+
+async function sendRequest(url, data) {
+    const response = await fetch(url, {
+        method: 'POST',
+        headers: {'X-CSRFToken': token},
+        body: data
+    });
+    const result = await response.json();
+    if (!response.ok) throw new Error(result.error || 'Request failed');
+    return result;
+}
+
+document.getElementById('addForm').addEventListener('submit', async function(e) {
+    e.preventDefault();
+    try {
+        await sendRequest("{{ url_for('members.add_member') }}", new FormData(this));
+        showMessage('Member registered successfully.');
+        setTimeout(() => location.reload(), 600);
+    } catch(error) {
+        showMessage(error.message, 'danger');
+    }
+});
+
+async function editMember(id, name, phone, email, address, type, status) {
+    const fields = [
+        ['Member Name', name],
+        ['Phone', phone],
+        ['Email', email],
+        ['Address', address],
+        ['Member Type (Student/Teacher/General)', type],
+        ['Status (Active/Inactive)', status]
+    ];
+
+    const values = [];
+    for (const [label, value] of fields) {
+        const result = prompt(label + ':', value);
+        if (result === null) return;
+        values.push(result);
+    }
+
+    const data = new FormData();
+    ['name','phone','email','address','member_type','membership_status']
+        .forEach((key, i) => data.append(key, values[i]));
+
+    try {
+        await sendRequest(`/members/update/${id}`, data);
+        showMessage('Member updated successfully.');
+        setTimeout(() => location.reload(), 600);
+    } catch(error) {
+        showMessage(error.message, 'danger');
+    }
+}
+
+async function deleteMember(id) {
+    if (!confirm('Are you sure you want to delete this member?')) return;
+    try {
+        await sendRequest(`/members/delete/${id}`, new FormData());
+        showMessage('Member deleted successfully.');
+        setTimeout(() => location.reload(), 600);
+    } catch(error) {
+        showMessage(error.message, 'danger');
+    }
+}
+
+async function viewHistory(id) {
+    const content = document.getElementById('historyContent');
+    content.textContent = 'Loading membership history...';
+    const modal = new bootstrap.Modal(document.getElementById('historyModal'));
+    modal.show();
+
+    try {
+        const response = await fetch(`/members/history/${id}`);
+        const result = await response.json();
+        if (!response.ok) throw new Error(result.error || 'Unable to load history');
+
+        content.textContent = '';
+
+        if (!result.history.length) {
+            content.textContent = 'No membership history found.';
+            return;
+        }
+
+        const table = document.createElement('table');
+        table.className = 'table table-bordered table-striped';
+        const headers = ['Book', 'Issue Date', 'Due Date', 'Return Date', 'Status'];
+        const thead = document.createElement('thead');
+        const headRow = document.createElement('tr');
+
+        headers.forEach(label => {
+            const th = document.createElement('th');
+            th.textContent = label;
+            headRow.appendChild(th);
+        });
+        thead.appendChild(headRow);
+        table.appendChild(thead);
+
+        const tbody = document.createElement('tbody');
+        result.history.forEach(item => {
+            const tr = document.createElement('tr');
+            [item.title, item.issue_date, item.due_date,
+             item.return_date || '-', item.status].forEach(value => {
+                const td = document.createElement('td');
+                td.textContent = value ?? '-';
+                tr.appendChild(td);
+            });
+            tbody.appendChild(tr);
+        });
+
+        table.appendChild(tbody);
+        content.appendChild(table);
+    } catch(error) {
+        content.textContent = error.message;
+    }
+}
+</script>
+</body>
+</html>
+

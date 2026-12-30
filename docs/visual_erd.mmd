@@ -1,0 +1,48 @@
+﻿erDiagram
+    LIBRARIANS ||--o{ LOANS : manages
+    LIBRARIANS ||--o{ AUDIT_LOGS : performs
+    MEMBERS ||--o{ LOANS : borrows
+    BOOKS ||--o{ LOANS : includes
+
+    LIBRARIANS {
+        int librarian_id PK
+        varchar name
+        varchar role
+        varchar username UK
+    }
+
+    MEMBERS {
+        int member_id PK
+        varchar name
+        varchar role
+        varchar phone
+        varchar email UK
+    }
+
+    BOOKS {
+        int book_id PK
+        varchar isbn UK
+        varchar title
+        varchar author
+        int total_copies
+        int available_copies
+    }
+
+    LOANS {
+        int loan_id PK
+        int member_id FK
+        int book_id FK
+        int librarian_id FK
+        date issue_date
+        date due_date
+        date return_date
+        varchar status
+    }
+
+    AUDIT_LOGS {
+        int log_id PK
+        int librarian_id FK
+        varchar action
+        text description
+    }
+
